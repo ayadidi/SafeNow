@@ -8,24 +8,27 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.safenow.database.DatabaseHelper;
-
+// Importation de Firebase Auth
+import com.google.firebase.auth.FirebaseAuth;
 
 public class LoginActivity extends AppCompatActivity {
 
     EditText etEmail, etPass;
     Button btnLogin;
     TextView tvRegister;
-    DatabaseHelper db;
+
+    // Déclaration de l'instance Firebase Auth
+    private FirebaseAuth mAuth;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_login); // Assure-toi que le nom du XML est correct
+        setContentView(R.layout.activity_login);
 
-        db = new DatabaseHelper(this);
+        // Initialisation de Firebase Auth
+        mAuth = FirebaseAuth.getInstance();
 
-        // Initialisation des composants (IDs de ton XML rouge)
+        // Initialisation des composants
         etEmail = findViewById(R.id.etEmailLogin);
         etPass = findViewById(R.id.etPassLogin);
         btnLogin = findViewById(R.id.btnLogin);
@@ -39,24 +42,34 @@ public class LoginActivity extends AppCompatActivity {
             if (email.isEmpty() || pass.isEmpty()) {
                 Toast.makeText(this, "Veuillez remplir tous les champs", Toast.LENGTH_SHORT).show();
             } else {
-                // Utilisation de la méthode checkUser de ton DatabaseHelper
-                if (db.checkUser(email, pass)) {
-                    Toast.makeText(this, "Connexion réussie !", Toast.LENGTH_SHORT).show();
-
-                    // Aller vers la MainActivity (partie d'Aya)
-                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    Toast.makeText(this, "Email ou mot de passe incorrect", Toast.LENGTH_SHORT).show();
-                }
+                // Remplacement de la vérification SQLite par Firebase Authentication
+                signInWithFirebase(email, pass);
             }
         });
 
-        // Lien vers l'inscription si l'utilisateur n'a pas de compte
+        // Lien vers l'inscription
         tvRegister.setOnClickListener(v -> {
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
         });
+    }
+
+    private void signInWithFirebase(String email, String pass) {
+        mAuth.signInWithEmailAndPassword(email, pass)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        // Connexion réussie
+                        Toast.makeText(LoginActivity.this, "Connexion réussie !", Toast.LENGTH_SHORT).show();
+
+                        // Aller vers la MainActivity
+                        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                        startActivity(intent);
+                        finish();
+                    } else {
+                        // Échec de la connexion (erreur réseau, mauvais mot de passe, etc.)
+                        String error = task.getException() != null ? task.getException().getMessage() : "Échec de l'authentification";
+                        Toast.makeText(LoginActivity.this, "Erreur : " + error, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 }
